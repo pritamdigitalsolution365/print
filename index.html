@@ -33,6 +33,7 @@ button:hover{transform:translateY(-1px);box-shadow:0 4px 10px #0003}
 .b-print{background:linear-gradient(90deg,#4f46e5,#7c3aed)}
 .b-crop{background:#f59e0b;padding:6px 10px;font-size:12px}
 .b-del{background:#ef4444;padding:6px 10px;font-size:12px}
+.b-fill{background:linear-gradient(90deg,#10b981,#059669);padding:6px 10px;font-size:12px;width:100%;margin-top:6px}
 .b-gray{background:#64748b}
 .bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .bar button{flex:1;min-width:120px}
@@ -168,14 +169,17 @@ function render(){
   const st=document.createElement('div');st.className='stp';
   const mk=(t,dl)=>{const b=document.createElement('button');b.type='button';b.className='b-step';b.textContent=t;b.setAttribute('aria-label',dl>0?'Plus':'Minus');b.onclick=()=>{p.n=Math.max(0,p.n+dl);inp.value=p.n;total()};return b};
   inp.inputMode='numeric';st.append(mk('−',-1),inp,mk('+',1));
-  d.append(st,r);l.appendChild(d);
+  const fl=document.createElement('button');fl.type='button';fl.className='b-fill';fl.textContent='▦ Fill line / লাইন ভরো';
+  fl.onclick=()=>{const c=cols();p.n=Math.max(c,Math.ceil(p.n/c)*c);inp.value=p.n;total()};
+  d.append(st,r,fl);l.appendChild(d);
  });
  total();
 }
 const DEMO='';const GAP=2;let W=35,H=45,PAD=GAP;
-function pp(){const g=GAP,c=Math.max(1,Math.floor((210-2*PAD+g)/(W+g))),r=Math.max(1,Math.floor((297-2*PAD+g)/(H+g)));return c*r}
+function cols(){return Math.max(1,Math.floor((210-2*PAD+GAP)/(W+GAP)))}
+function pp(){const g=GAP,c=cols(),r=Math.max(1,Math.floor((297-2*PAD+g)/(H+g)));return c*r}
 function total(){const t=photos.reduce((a,p)=>a+p.n,0);$('cnt').textContent='Total / মোট: '+t+' photos / ফটো • '+Math.ceil(t/pp())+' pages / পেজ';
- $('sinfo').textContent='Size / মাপ '+W+'×'+H+'mm • A4 • Gap / ফাঁকা '+GAP+'mm • Top-Left / উপর-বাঁ '+PAD+'mm • Per page / প্রতি পেজে '+pp()+DEMO;build(true)}
+ $('sinfo').textContent='Size / মাপ '+W+'×'+H+'mm • A4 • Per line / প্রতি লাইনে '+cols()+' • Gap / ফাঁকা '+GAP+'mm • Top-Left / উপর-বাঁ '+PAD+'mm • Per page / প্রতি পেজে '+pp()+DEMO;build(true)}
 function applySize(){
  PAD=GAP;{W=Math.min(210-2*GAP,Math.max(10,parseFloat($('cw').value)||35));H=Math.min(297-2*GAP,Math.max(10,parseFloat($('ch').value)||45))}
  document.documentElement.style.setProperty('--w',W+'mm');document.documentElement.style.setProperty('--h',H+'mm');document.documentElement.style.setProperty('--pad',PAD+'mm');
@@ -224,6 +228,17 @@ $('csave').onclick=()=>{
  const k=o.width/cv.width,og=o.getContext('2d');og.fillStyle='#fff';og.fillRect(0,0,o.width,o.height);og.drawImage(img,ox*k,oy*k,img.width*sc*k,img.height*sc*k);
  photos[idx].url=o.toDataURL('image/jpeg',.95);$('modal').classList.remove('on');render();
 };
+</script>
+<script>
+/* DEMO: sample photos auto-load */
+(function(){
+ const cols=['#6366f1','#db2777','#f59e0b','#10b981','#0ea5e9'];
+ cols.forEach((c,i)=>{const k=document.createElement('canvas');k.width=350;k.height=450;const g=k.getContext('2d');
+  g.fillStyle=c;g.fillRect(0,0,350,450);g.fillStyle='#fff';g.beginPath();g.arc(175,170,75,0,7);g.fill();g.fillRect(85,270,180,180);
+  g.fillStyle=c;g.font='bold 40px Arial';g.textAlign='center';g.fillText('Demo '+(i+1),175,380);
+  const u=k.toDataURL('image/jpeg',.9);photos.push({orig:u,url:u,n:i==0?8:4});});
+ render();
+})();
 </script>
 </body>
 </html>
