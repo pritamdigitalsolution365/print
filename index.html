@@ -44,7 +44,7 @@ button:hover{transform:translateY(-1px);box-shadow:0 4px 10px #0003}
 .stage{background:#cbd5e1;border-radius:10px;padding:14px 0;overflow:hidden}
 .empty{text-align:center;color:#64748b;padding:50px 10px}
 .pages{width:210mm;margin:0 auto}
-.page{width:210mm;height:297mm;background:#fff;margin:0 0 14px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:2mm;padding:var(--pad,2mm);overflow:hidden;box-shadow:0 3px 10px #0004}
+.page{width:210mm;height:297mm;background:#fff;margin:0 0 14px;display:grid;grid-template-columns:repeat(var(--cols,5),var(--w,35mm));grid-auto-rows:var(--h,45mm);justify-content:start;align-content:start;gap:2mm;padding:var(--pad,2mm);overflow:hidden;box-shadow:0 3px 10px #0004}
 .page img{width:var(--w,35mm);height:var(--h,45mm);object-fit:cover;display:block}
 .page img{outline:.3mm solid #666;outline-offset:-.3mm}
 footer{text-align:center;font-size:13px;color:#64748b;padding:14px}
@@ -76,6 +76,9 @@ footer{text-align:center;font-size:13px;color:#64748b;padding:14px}
 .plbody{flex:1;overflow:auto;padding:14px 8px}
 .sizebox{margin-top:12px;padding:10px;border-radius:10px;background:#f0fdf4;border:1px solid #86efac;font-size:14px}
 .sizebox label{display:block;margin:3px 0;cursor:pointer}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chips button{width:38px;height:38px;padding:0;border-radius:50%;border:2px solid #94a3b8;font-size:16px;font-weight:700;color:#334155;background:#fff}
+.chips button.on{border:3px solid #4f46e5;background:#e0e7ff;color:#3730a3;box-shadow:0 0 0 2px #c7d2fe}
 .sizebox input[type=number]{width:64px;padding:5px;text-align:center;border:1px solid #86efac;border-radius:6px;font-size:16px}
 #szin{margin-top:6px}
 .stp{display:flex;align-items:center;justify-content:center;gap:5px}
@@ -111,7 +114,10 @@ footer{text-align:center;font-size:13px;color:#64748b;padding:14px}
   <label class="drop">+ Select Photos / ফটো বাছাই করো (একসাথে অনেক)<input type="file" id="f" accept="image/*" multiple></label>
   <div class="list" id="list"></div>
     <div class="sizebox">
-   <div class="lbl" style="margin:0 0 6px">Custom Size / নিজের মাপ</div>
+   <div class="lbl" style="margin:0 0 6px">Photos per line / এক লাইনে কটা ফটো</div>
+   <div class="chips" id="chips"></div>
+   <div style="margin:6px 0 10px;font-size:12px;color:#64748b">Select করলে মাপ নিজে adjust হবে • আবার চাপলে বাতিল হয়ে নিজের set করা মাপে ফিরবে<br>Select to auto-adjust size • tap again to cancel and go back to your own size</div>
+   <div class="lbl" style="margin:0 0 6px">✔ Passport Size / পাসপোর্ট সাইজ (35×45mm) — auto selected / নিজে থেকেই select</div>
    <div id="szin">Width / চওড়া <input type="number" id="cw" value="35" min="10" max="206" step="0.5"> × Height / উচ্চতা <input type="number" id="ch" value="45" min="10" max="293" step="0.5"> mm</div>
   </div>
   <div class="bar">
@@ -176,18 +182,31 @@ function render(){
  total();
 }
 const DEMO='';const GAP=2;let W=35,H=45,PAD=GAP;
-function cols(){return Math.max(1,Math.floor((210-2*PAD+GAP)/(W+GAP)))}
+function nat(w){return Math.max(1,Math.floor((210-2*PAD+GAP)/(w+GAP)+1e-9))}
+function cols(){return SEL||nat(W)}
 function pp(){const g=GAP,c=cols(),r=Math.max(1,Math.floor((297-2*PAD+g)/(H+g)));return c*r}
 function total(){const t=photos.reduce((a,p)=>a+p.n,0);$('cnt').textContent='Total / মোট: '+t+' photos / ফটো • '+Math.ceil(t/pp())+' pages / পেজ';
  $('sinfo').textContent='Size / মাপ '+W+'×'+H+'mm • A4 • Per line / প্রতি লাইনে '+cols()+' • Gap / ফাঁকা '+GAP+'mm • Top-Left / উপর-বাঁ '+PAD+'mm • Per page / প্রতি পেজে '+pp()+DEMO;build(true)}
+let SEL=0; /* photos per line: 0 = not selected (use own Custom Size) */
 function applySize(){
- PAD=GAP;{W=Math.min(210-2*GAP,Math.max(10,parseFloat($('cw').value)||35));H=Math.min(297-2*GAP,Math.max(10,parseFloat($('ch').value)||45))}
- document.documentElement.style.setProperty('--w',W+'mm');document.documentElement.style.setProperty('--h',H+'mm');document.documentElement.style.setProperty('--pad',PAD+'mm');
+ PAD=GAP;
+ const cw=Math.min(210-2*GAP,Math.max(10,parseFloat($('cw').value)||35));
+ const ch=Math.min(297-2*GAP,Math.max(10,parseFloat($('ch').value)||45));
+ W=cw;H=ch;
+ /* SEL fits at your real size -> keep size, just break line after SEL photos.
+    SEL more than fits -> shrink (same ratio) so exactly SEL fit in one line */
+ if(SEL>nat(cw)){
+  W=Math.floor((210-2*PAD-(SEL-1)*GAP)/SEL*100)/100;
+  H=Math.min(297-2*GAP,Math.floor(W*(ch/cw)*100)/100);
+ }
+ const st=document.documentElement.style;st.setProperty('--w',W+'mm');st.setProperty('--h',H+'mm');st.setProperty('--pad',PAD+'mm');st.setProperty('--cols',cols());
+ document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',+b.dataset.n===SEL));
  total();
- 
 }
+function clearSel(){SEL=0}
+for(let n=5;n<=10;n++){const b=document.createElement('button');b.type='button';b.dataset.n=n;b.textContent=n;b.onclick=()=>{SEL=(SEL===n)?0:n;applySize()};$('chips').appendChild(b)}
 
-$('cw').oninput=applySize;$('ch').oninput=applySize;applySize();
+$('cw').oninput=()=>{clearSel();applySize()};$('ch').oninput=()=>{clearSel();applySize()};applySize();
 function build(q,box){
  box=box||$('pages');box.innerHTML='';
  const all=[];photos.forEach(p=>{for(let k=0;k<p.n;k++)all.push(p.url)});
@@ -228,17 +247,6 @@ $('csave').onclick=()=>{
  const k=o.width/cv.width,og=o.getContext('2d');og.fillStyle='#fff';og.fillRect(0,0,o.width,o.height);og.drawImage(img,ox*k,oy*k,img.width*sc*k,img.height*sc*k);
  photos[idx].url=o.toDataURL('image/jpeg',.95);$('modal').classList.remove('on');render();
 };
-</script>
-<script>
-/* DEMO: sample photos auto-load */
-(function(){
- const cols=['#6366f1','#db2777','#f59e0b','#10b981','#0ea5e9'];
- cols.forEach((c,i)=>{const k=document.createElement('canvas');k.width=350;k.height=450;const g=k.getContext('2d');
-  g.fillStyle=c;g.fillRect(0,0,350,450);g.fillStyle='#fff';g.beginPath();g.arc(175,170,75,0,7);g.fill();g.fillRect(85,270,180,180);
-  g.fillStyle=c;g.font='bold 40px Arial';g.textAlign='center';g.fillText('Demo '+(i+1),175,380);
-  const u=k.toDataURL('image/jpeg',.9);photos.push({orig:u,url:u,n:i==0?8:4});});
- render();
-})();
 </script>
 </body>
 </html>
