@@ -84,16 +84,17 @@ footer{text-align:center;font-size:13px;color:#64748b;padding:14px}
 @page{size:A4;margin:0}
 @media print{
  body.pl-on .layout,body.pl-on header,body.pl-on footer{display:none!important}
- #pl{position:static;display:block;background:none}
+ body.pl-on #pl{position:static;display:block;background:none}
+ #pl .pages,.pages{width:210mm;margin:0!important}
  .plbar{display:none!important}
  .plbody{overflow:visible;padding:0}
  header,.panel,footer,.modal,.pv h2,.empty{display:none!important}
- body{background:#fff}
+ body{background:#fff;margin:0}
  .layout{display:block;margin:0;padding:0;max-width:none}
  .pv{padding:0;box-shadow:none;border-radius:0;background:none}
  .stage{background:none;padding:0;overflow:visible}
  .pages{zoom:1!important;margin:0}
- .page{margin:0;height:296.5mm;box-shadow:none;break-after:page;page-break-after:always}
+ .page{margin:0;position:relative;left:0;top:0;height:296.5mm;box-shadow:none;break-after:page;page-break-after:always}
  .page:last-child{break-after:auto;page-break-after:auto}
 }
 </style>
@@ -109,10 +110,8 @@ footer{text-align:center;font-size:13px;color:#64748b;padding:14px}
   <label class="drop">+ Select Photos / ফটো বাছাই করো (একসাথে অনেক)<input type="file" id="f" accept="image/*" multiple></label>
   <div class="list" id="list"></div>
     <div class="sizebox">
-   <label><input type="checkbox" id="szp" checked> Passport Size / পাসপোর্ট সাইজ (35×45mm)</label>
-   <label><input type="checkbox" id="sza"> A4 Size / এ৪ সাইজ — Full Photo / পুরো ফটো (210×297mm)</label>
-   <label><input type="checkbox" id="szc"> Custom Size / নিজের মাপ</label>
-   <div id="szin" style="display:none">Width / চওড়া <input type="number" id="cw" value="35" min="10" max="206" step="0.5"> × Height / উচ্চতা <input type="number" id="ch" value="45" min="10" max="293" step="0.5"> mm</div>
+   <div class="lbl" style="margin:0 0 6px">Custom Size / নিজের মাপ</div>
+   <div id="szin">Width / চওড়া <input type="number" id="cw" value="35" min="10" max="206" step="0.5"> × Height / উচ্চতা <input type="number" id="ch" value="45" min="10" max="293" step="0.5"> mm</div>
   </div>
   <div class="bar">
    <button class="b-print" id="print">🖨 Print / প্রিন্ট</button>
@@ -127,6 +126,14 @@ footer{text-align:center;font-size:13px;color:#64748b;padding:14px}
    <div class="pages" id="pages"></div>
   </div>
  </div>
+</div>
+<div id="pl">
+ <div class="plbar">
+  <button class="b-gray" id="plback">← Back / ফিরে যাও</button>
+  <button class="b-ok" id="plprint">🖨 Print / প্রিন্ট</button>
+  <div class="plhint">In the print dialog set <b>Margins: None</b> and <b>Scale: 100%</b>, otherwise the browser will add its own margin.<br>প্রিন্ট ডায়ালগে <b>Margins: None</b> ও <b>Scale: 100%</b> দিন, নইলে ব্রাউজার নিজের মার্জিন যোগ করবে।</div>
+ </div>
+ <div class="plbody"><div class="pages" id="plpages"></div></div>
 </div>
 <footer>© 2026 Pritam Digital Solution • Design &amp; Development by Pritam Mondal</footer>
 
@@ -165,25 +172,22 @@ function render(){
  });
  total();
 }
-const DEMO='';let W=35,H=45,PAD=2;
-function pp(){const g=2,c=Math.max(1,Math.floor((210-2*PAD+g)/(W+g))),r=Math.max(1,Math.floor((297-2*PAD+g)/(H+g)));return c*r}
+const DEMO='';const GAP=2;let W=35,H=45,PAD=GAP;
+function pp(){const g=GAP,c=Math.max(1,Math.floor((210-2*PAD+g)/(W+g))),r=Math.max(1,Math.floor((297-2*PAD+g)/(H+g)));return c*r}
 function total(){const t=photos.reduce((a,p)=>a+p.n,0);$('cnt').textContent='Total / মোট: '+t+' photos / ফটো • '+Math.ceil(t/pp())+' pages / পেজ';
- $('sinfo').textContent='Size / মাপ '+W+'×'+H+'mm • A4 • Gap / ফাঁকা 2mm • Per page / প্রতি পেজে '+pp()+DEMO;build(true)}
+ $('sinfo').textContent='Size / মাপ '+W+'×'+H+'mm • A4 • Gap / ফাঁকা '+GAP+'mm • Top-Left / উপর-বাঁ '+PAD+'mm • Per page / প্রতি পেজে '+pp()+DEMO;build(true)}
 function applySize(){
- PAD=2;if($('szp').checked){W=35;H=45}else if($('sza').checked){W=210;H=297;PAD=0}
- else{W=Math.min(206,Math.max(10,parseFloat($('cw').value)||35));H=Math.min(293,Math.max(10,parseFloat($('ch').value)||45))}
+ PAD=GAP;{W=Math.min(210-2*GAP,Math.max(10,parseFloat($('cw').value)||35));H=Math.min(297-2*GAP,Math.max(10,parseFloat($('ch').value)||45))}
  document.documentElement.style.setProperty('--w',W+'mm');document.documentElement.style.setProperty('--h',H+'mm');document.documentElement.style.setProperty('--pad',PAD+'mm');
- $('szin').style.display=$('szc').checked?'block':'none';
  total();
  
 }
-['szp','sza','szc'].forEach(id=>$(id).onchange=()=>{const me=$(id);if(me.checked){['szp','sza','szc'].forEach(o=>{if(o!==id)$(o).checked=false})}else me.checked=true;applySize()});
 
 $('cw').oninput=applySize;$('ch').oninput=applySize;applySize();
-function build(q){
- const box=$('pages');box.innerHTML='';
+function build(q,box){
+ box=box||$('pages');box.innerHTML='';
  const all=[];photos.forEach(p=>{for(let k=0;k<p.n;k++)all.push(p.url)});
- $('empty').style.display=all.length?'none':'block';
+ if(box===$('pages'))$('empty').style.display=all.length?'none':'block';
  if(!all.length){if(!q)alert('Please upload photos first / আগে ফটো আপলোড করো');return false}
  const P=pp();for(let i=0;i<all.length;i+=P){
   const pg=document.createElement('div');pg.className='page lines';
@@ -193,11 +197,15 @@ function build(q){
  fit();return true;
 }
 function fit(){
- const w=$('pages').parentElement.clientWidth-16,pw=210*3.7795;
- $('pages').style.zoom=Math.min(1,w/pw);
+ const pw=210*3.7795;
+ $('pages').style.zoom=Math.min(1,($('pages').parentElement.clientWidth-16)/pw);
+ $('plpages').style.zoom=Math.min(1,(innerWidth-16)/pw);
 }
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));if(window.ResizeObserver)new ResizeObserver(fit).observe($('stage'));
-$('print').onclick=()=>{if(build())window.print()};
+/* Print: first make the slide (page) layout, then open it in Print Layout */
+$('print').onclick=()=>{if(!build(false,$('plpages')))return;$('pl').classList.add('on');document.body.classList.add('pl-on');$('pl').querySelector('.plbody').scrollTop=0;fit()};
+$('plback').onclick=()=>{$('pl').classList.remove('on');document.body.classList.remove('pl-on');$('plpages').innerHTML=''};
+$('plprint').onclick=()=>window.print();
 
 /* crop */
 const cv=$('cv'),cx=cv.getContext('2d');let img=null,idx=-1,sc=1,base=1,ox=0,oy=0,drag=null;
